@@ -49,9 +49,25 @@ console.log(toggle.state); // 'on'
 
 It works in the dev server and in builds. A file that doesn't compile fails the build, with the error's file and line.
 
+## Server rendering
+
+A machine with a view compiles differently for the browser and for a server. In the browser its view is DOM, `machine.dom`, which it changes in place; on a server it's HTML, the string `machine.render()` returns. The plugin compiles each module for the environment Vite is building it for, so the same import works in both:
+
+```js
+// In server code, such as an SSR entry:
+import { createGreeter } from './greeter.lucy';
+
+const greeter = createGreeter({ context: { name: 'Ada' } }).start();
+const html = greeter.render();
+```
+
+Machines without a view are the same on both sides.
+
 ## TypeScript
 
 The plugin writes TypeScript declarations beside each `.lucy` file as it compiles it: `toggle.lucy` gets `toggle.lucy.d.ts`, which TypeScript reads for `import './toggle.lucy'` with no extra configuration. The states, the events `send` takes and the options the machine needs are all typed.
+
+The declarations are those of the browser's module, written when Vite compiles the file for the browser. A server's module differs only in having `render()` in place of `dom` and `nodes`.
 
 The declarations are written when Vite compiles the file, so a new machine has types once the dev server or a build has seen it. Whether to commit them is up to you: commit them and type checking works on a fresh clone; otherwise add `*.lucy.d.ts` to your `.gitignore` and build before you type check.
 

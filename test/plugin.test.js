@@ -79,3 +79,34 @@ test('dts: false writes no declarations', async () => {
   await build(config('toggle.lucy', { dts: false }));
   await assert.rejects(readFile(declarations), { code: 'ENOENT' });
 });
+
+// A view is DOM in the browser and HTML on a server, so each environment
+// gets its own target.
+test('the browser gets the dom target and the server the ssr target', async () => {
+  const server = await createServer({
+    ...config('main.js'),
+    server: { middlewareMode: true, ws: false, watch: null }
+  });
+  try {
+    const client = await server.environments.client.transformRequest('/greeter.lucy');
+    assert.match(client.code, /cloneNode/);
+    assert.doesNotMatch(client.code, /function render\(/);
+
+    const ssr = await server.environments.ssr.transformRequest('/greeter.lucy');
+    assert.match(ssr.code, /function render\(/);
+    assert.doesNotMatch(ssr.code, /document|cloneNode/);
+
+    const { createGreeter } = await server.ssrLoadModule('/greeter.lucy');
+    const greeter = createGreeter({ context: { name: '<Ada>' } }).start();
+    assert.equal(greeter.render(), '<p>Hello &#60;Ada&#62;</p>');
+  } finally {
+    await server.close();
+    await rm(new URL('./fixture/greeter.lucy.d.ts', import.meta.url), { force: true });
+  }
+});
+
+test('an ssr build gets the ssr target', async () => {
+  const result = await build({ ...config('greeter.lucy'), build: { write: false, ssr: 'greeter.lucy' } });
+  const { createGreeter } = await load(result);
+  assert.equal(createGreeter({ context: { name: 'Bo' } }).start().render(), '<p>Hello Bo</p>');
+});

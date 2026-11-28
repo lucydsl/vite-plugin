@@ -20,7 +20,7 @@ export default function lucy(options = {}) {
       // Vite and Rolldown check the filter before calling the handler, so
       // other modules never reach the plugin's JavaScript.
       filter: { id: lucyId },
-      async handler(source, id) {
+      async handler(source, id, transformOptions) {
         // Hosts older than hook filters (Vite before 6.3) call the handler
         // for every module.
         if(!lucyId.test(id)) {
@@ -29,10 +29,17 @@ export default function lucy(options = {}) {
 
         await ready;
 
+        // A module for the server gets the ssr target, where a machine's
+        // view is the HTML its render() returns; one for the browser gets
+        // the DOM. Vite says which in the hook's options, and also, from 6
+        // on, in the environment the module is for.
+        const ssr = transformOptions?.ssr ?? this.environment?.config.consumer === 'server';
+        const target = ssr ? 'ssr' : 'dom';
+
         let out;
         try {
           // liblucy before 0.7 only made the declarations when asked.
-          out = compile(source, id);
+          out = compile(source, id, { target });
         } catch(err) {
           const error = err.diagnostics?.find(d => d.severity === 'error');
           if(!error) {
@@ -45,7 +52,10 @@ export default function lucy(options = {}) {
           });
         }
 
-        if(dts) {
+        // The declarations are those of the browser's module. The server's
+        // differ only in its view (render() in place of dom and nodes), and
+        // writing both would flip the file between them.
+        if(dts && !ssr) {
           await writeDeclarations(id, out.dts);
         }
 
