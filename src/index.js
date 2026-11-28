@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { ready, compile } from '@lucy/liblucy';
+import { componentDeclarations, componentExports } from './components.js';
 
 // Ids that end in .lucy. An id with a query (?raw, ?url) is some other
 // plugin's to handle, so it doesn't match.
@@ -7,7 +8,7 @@ const lucyId = /\.lucy$/;
 
 /**
  * A Vite plugin that compiles .lucy files to JavaScript modules.
- * @param options {{ dts?: boolean, hydrate?: boolean }}
+ * @param options {{ dts?: boolean, hydrate?: boolean, components?: boolean }}
  * @returns {import('vite').Plugin}
  */
 export default function lucy(options = {}) {
@@ -16,6 +17,9 @@ export default function lucy(options = {}) {
   // server's HTML marks what changes, and the browser's machines take it
   // over.
   const hydrate = options.hydrate ?? false;
+  // Each machine with a view also exported as a component, for frameworks
+  // that render components (@lucy/astro turns this on).
+  const components = options.components ?? false;
 
   return {
     name: 'lucy',
@@ -60,11 +64,11 @@ export default function lucy(options = {}) {
         // differ only in its view (render() in place of dom and nodes), and
         // writing both would flip the file between them.
         if(dts && !ssr) {
-          await writeDeclarations(id, out.dts);
+          await writeDeclarations(id, components ? componentDeclarations(out.dts) : out.dts);
         }
 
         return {
-          code: out.js,
+          code: components ? componentExports(out.js, out.dts) : out.js,
           map: { mappings: '' },
           // Rolldown picks a module's type from its extension, and has
           // none for .lucy.

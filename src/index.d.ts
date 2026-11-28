@@ -15,6 +15,13 @@ export interface LucyOptions {
    * without it neither side has any code for hydration.
    */
   hydrate?: boolean;
+  /**
+   * Also export each machine with a view as a component, named after it:
+   * Greeter for createGreeter, the same function, typed so that its props
+   * are the machine's context (its inputs required). For frameworks that
+   * render components; @lucy/astro turns it on. Off by default.
+   */
+  components?: boolean;
 }
 
 /** A Vite plugin that compiles .lucy files to JavaScript modules. */

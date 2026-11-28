@@ -80,6 +80,19 @@ The machine must start with the context the server rendered it with. Lists and p
 
 Each build has only the code for its own way: without `hydrate` there is none for hydration, and with it a machine that hydrates has no markup to parse.
 
+### Components
+
+With `components: true`, each machine with a view is also exported under its own name, as a component for frameworks that render them (`@lucy/astro` turns this on). `Greeter` is `createGreeter`, the same function, but its declaration types its props as the machine's context, with its inputs required:
+
+```astro
+---
+import { Greeter } from './greeter.lucy';
+---
+<Greeter name="Ada" client:load />
+```
+
+The compiler doesn't know about this: the plugin adds the export and its declaration to what the compiler made, only when it's on.
+
 ## TypeScript
 
 The plugin writes TypeScript declarations beside each `.lucy` file as it compiles it: `toggle.lucy` gets `toggle.lucy.d.ts`, which TypeScript reads for `import './toggle.lucy'` with no extra configuration. The states, the events `send` takes and the options the machine needs are all typed.
