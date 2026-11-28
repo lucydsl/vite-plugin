@@ -63,6 +63,23 @@ const html = greeter.render();
 
 Machines without a view are the same on both sides.
 
+### Hydration
+
+By default the browser's machine makes its own view, and the page puts it in place of the server's HTML. With `hydrate: true`, both sides are compiled for hydration instead: the server's HTML marks where each key's text, list and part is, and the browser's machine takes over those nodes, keeping them, rather than making new ones:
+
+```js
+lucy({ hydrate: true })
+```
+
+```js
+// In the browser, where host holds what greeter.render() returned:
+const greeter = createGreeter({ context: { name: 'Ada' }, hydrate: host }).start();
+```
+
+The machine must start with the context the server rendered it with. Lists and parts are made again as the machine starts, in the places the server's were. A machine the module spawns, like an item of a list, still makes its own view, since it can be made after the page has loaded.
+
+Each build has only the code for its own way: without `hydrate` there is none for hydration, and with it a machine that hydrates has no markup to parse.
+
 ## TypeScript
 
 The plugin writes TypeScript declarations beside each `.lucy` file as it compiles it: `toggle.lucy` gets `toggle.lucy.d.ts`, which TypeScript reads for `import './toggle.lucy'` with no extra configuration. The states, the events `send` takes and the options the machine needs are all typed.

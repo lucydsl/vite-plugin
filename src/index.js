@@ -7,11 +7,15 @@ const lucyId = /\.lucy$/;
 
 /**
  * A Vite plugin that compiles .lucy files to JavaScript modules.
- * @param options {{ dts?: boolean }}
+ * @param options {{ dts?: boolean, hydrate?: boolean }}
  * @returns {import('vite').Plugin}
  */
 export default function lucy(options = {}) {
   const dts = options.dts ?? true;
+  // Both sides are compiled for hydration, so that they agree: the
+  // server's HTML marks what changes, and the browser's machines take it
+  // over.
+  const hydrate = options.hydrate ?? false;
 
   return {
     name: 'lucy',
@@ -39,7 +43,7 @@ export default function lucy(options = {}) {
         let out;
         try {
           // liblucy before 0.7 only made the declarations when asked.
-          out = compile(source, id, { target });
+          out = compile(source, id, { target, hydrate });
         } catch(err) {
           const error = err.diagnostics?.find(d => d.severity === 'error');
           if(!error) {

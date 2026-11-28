@@ -110,3 +110,20 @@ test('an ssr build gets the ssr target', async () => {
   const { createGreeter } = await load(result);
   assert.equal(createGreeter({ context: { name: 'Bo' } }).start().render(), '<p>Hello Bo</p>');
 });
+
+test('hydrate: true compiles both sides for hydration', async () => {
+  const server = await createServer({
+    ...config('main.js', { hydrate: true }),
+    server: { middlewareMode: true, ws: false, watch: null }
+  });
+  try {
+    const client = await server.environments.client.transformRequest('/greeter.lucy');
+    assert.match(client.code, /hydrate/);
+    assert.doesNotMatch(client.code, /cloneNode/);
+    const { createGreeter } = await server.ssrLoadModule('/greeter.lucy');
+    assert.equal(createGreeter({ context: { name: 'Ada' } }).start().render(), '<p>Hello <!--[-->Ada<!--]--></p>');
+  } finally {
+    await server.close();
+    await rm(new URL('./fixture/greeter.lucy.d.ts', import.meta.url), { force: true });
+  }
+});
