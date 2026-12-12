@@ -1,0 +1,9 @@
+machine greeter {
+  initial state idle {
+    rename => assign(name) => idle
+  }
+
+  view {
+    <p>Hello {name}</p>
+  }
+}

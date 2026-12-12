@@ -49,9 +49,55 @@ console.log(toggle.state); // 'on'
 
 It works in the dev server and in builds. A file that doesn't compile fails the build, with the error's file and line.
 
+## Server rendering
+
+A machine with a view compiles differently for the browser and for a server. In the browser its view is DOM, `machine.dom`, which it changes in place; on a server it's HTML, the string `machine.render()` returns. The plugin compiles each module for the environment Vite is building it for, so the same import works in both:
+
+```js
+// In server code, such as an SSR entry:
+import { createGreeter } from './greeter.lucy';
+
+const greeter = createGreeter({ context: { name: 'Ada' } }).start();
+const html = greeter.render();
+```
+
+Machines without a view are the same on both sides.
+
+### Hydration
+
+By default the browser's machine makes its own view, and the page puts it in place of the server's HTML. With `hydrate: true`, both sides are compiled for hydration instead: the server's HTML marks where each key's text, list and part is, and the browser's machine takes over those nodes, keeping them, rather than making new ones:
+
+```js
+lucy({ hydrate: true })
+```
+
+```js
+// In the browser, where host holds what greeter.render() returned:
+const greeter = createGreeter({ context: { name: 'Ada' }, hydrate: host }).start();
+```
+
+The machine must start with the context the server rendered it with. Lists and parts are made again as the machine starts, in the places the server's were. A machine the module spawns, like an item of a list, still makes its own view, since it can be made after the page has loaded.
+
+Each build has only the code for its own way: without `hydrate` there is none for hydration, and with it a machine that hydrates has no markup to parse.
+
+### Components
+
+With `components: true`, each machine with a view is also exported under its own name, as a component for frameworks that render them (`@lucy/astro` turns this on). `Greeter` is `createGreeter`, the same function, but its declaration types its props as the machine's context, with its inputs required:
+
+```astro
+---
+import { Greeter } from './greeter.lucy';
+---
+<Greeter name="Ada" client:load />
+```
+
+The compiler doesn't know about this: the plugin adds the export and its declaration to what the compiler made, only when it's on.
+
 ## TypeScript
 
 The plugin writes TypeScript declarations beside each `.lucy` file as it compiles it: `toggle.lucy` gets `toggle.lucy.d.ts`, which TypeScript reads for `import './toggle.lucy'` with no extra configuration. The states, the events `send` takes and the options the machine needs are all typed.
+
+The declarations are those of the browser's module, written when Vite compiles the file for the browser. A server's module differs only in having `render()` in place of `dom` and `nodes`.
 
 The declarations are written when Vite compiles the file, so a new machine has types once the dev server or a build has seen it. Whether to commit them is up to you: commit them and type checking works on a fresh clone; otherwise add `*.lucy.d.ts` to your `.gitignore` and build before you type check.
 
