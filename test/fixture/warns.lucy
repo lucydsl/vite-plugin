@@ -1,0 +1,12 @@
+machine light {
+  event toggle
+
+  initial state off {
+    toggle => on
+    flicker => off
+  }
+
+  final state on {
+    toggle => off
+  }
+}

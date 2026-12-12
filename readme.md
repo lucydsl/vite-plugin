@@ -47,7 +47,7 @@ toggle.send('flip');
 console.log(toggle.state); // 'on'
 ```
 
-It works in the dev server and in builds. A file that doesn't compile fails the build, with the error's file and line.
+It works in the dev server and in builds. A file that doesn't compile fails the build, with every error and the first one's file and line. The compiler's warnings show in Vite's output as the plugin's, each at its file and line.
 
 ## Server rendering
 
