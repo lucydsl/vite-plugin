@@ -1,0 +1,6 @@
+machine light {
+  initial state off {
+    toggle => onn
+    flicker => offf
+  }
+}

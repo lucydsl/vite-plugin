@@ -151,3 +151,39 @@ test('components: true exports each machine with a view as a component', async (
     await rm(declarations, { force: true });
   }
 });
+
+// The compiler's warnings are reported by the plugin, each at its file and
+// line, and not printed by the compiler.
+test('warnings are reported at their file and line', async () => {
+  const warnings = [];
+  const printed = [];
+  const log = console.log;
+  console.log = (...args) => printed.push(args.join(' '));
+  try {
+    const base = config('warns.lucy', { dts: false });
+    await build({
+      ...base,
+      build: { ...base.build, rollupOptions: { onwarn: warning => warnings.push(warning) } }
+    });
+  } finally {
+    console.log = log;
+  }
+  const ours = warnings.filter(warning => warning.plugin === 'lucy');
+  assert.deepEqual(ours.map(warning => [warning.message.replace(/^\[plugin lucy\] /, ''), warning.loc?.line, warning.loc?.column]), [
+    ['State [on] is final, so its transitions are never taken.', 9, 14],
+    ['Event [flicker] in state [off] is not declared by machine [light].', 4, 16]
+  ]);
+  assert.match(ours[0].id, /warns\.lucy$/);
+  assert.deepEqual(printed.filter(line => line.includes('final')), [], 'the compiler printed nothing');
+});
+
+test('every error is in the build error', async () => {
+  await assert.rejects(build(config('unknown.lucy', { dts: false })), err => {
+    const error = err.errors?.[0] ?? err;
+    assert.equal(error.plugin, 'lucy');
+    assert.match(err.message, /Unknown state \[onn\].*\(3:14\)/);
+    assert.match(err.message, /Unknown state \[offf\].*\(4:15\)/);
+    assert.equal(error.loc.line, 3);
+    return true;
+  });
+});

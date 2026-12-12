@@ -20,6 +20,10 @@ export default function lucy(options = {}) {
   // Each machine with a view also exported as a component, for frameworks
   // that render components (@lucy/astro turns this on).
   const components = options.components ?? false;
+  // The source each module's warnings were last reported for. A module
+  // compiled for the browser and the server warns once, and again only
+  // when it changes.
+  const warned = new Map();
 
   return {
     name: 'lucy',
@@ -46,18 +50,33 @@ export default function lucy(options = {}) {
 
         let out;
         try {
-          // liblucy before 0.7 only made the declarations when asked.
-          out = compile(source, id, { target, hydrate });
+          // The plugin reports the errors and warnings itself, at their
+          // file and line, rather than the compiler printing them.
+          out = compile(source, id, { target, hydrate, print: false });
         } catch(err) {
-          const error = err.diagnostics?.find(d => d.severity === 'error');
-          if(!error) {
+          const errors = err.diagnostics?.filter(d => d.severity === 'error') ?? [];
+          if(errors.length === 0) {
             throw err;
           }
+          // Every error, at the first's place; each with its own line when
+          // there's more than one.
+          const [first] = errors;
           this.error({
-            message: error.message,
+            message: errors.length === 1 ? first.message :
+              errors.map(error => `${error.message} (${error.line}:${error.column})`).join('\n'),
             id,
-            loc: { file: id, line: error.line, column: error.column }
+            loc: { file: id, line: first.line, column: first.column }
           });
+        }
+
+        // liblucy before 0.11 printed its warnings and didn't return them.
+        if(warned.get(id) !== source) {
+          warned.set(id, source);
+          for(const warning of out.warnings ?? []) {
+            this.warn(warning.line > 0 ?
+              { message: warning.message, id, loc: { file: id, line: warning.line, column: warning.column } } :
+              { message: warning.message, id });
+          }
         }
 
         // The declarations are those of the browser's module. The server's
