@@ -4,7 +4,9 @@
 // this; it is read from the module's declarations and appended.
 
 // The machines with a view, by name: those whose machine type has the
-// view's nodes (the DOM target) or render() (the ssr target).
+// view's nodes. Since liblucy 0.17 the declarations are the same for every
+// target, with XMachine (nodes) and XServerMachine (render()); render() in
+// XMachine is what older ssr declarations had.
 function machinesWithViews(dts) {
   const names = [];
   for(const match of dts.matchAll(/^export function create([A-Z][\w$]*)\b/gm)) {

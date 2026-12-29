@@ -97,7 +97,14 @@ The compiler doesn't know about this: the plugin adds the export and its declara
 
 The plugin writes TypeScript declarations beside each `.lucy` file as it compiles it: `toggle.lucy` gets `toggle.lucy.d.ts`, which TypeScript reads for `import './toggle.lucy'` with no extra configuration. The states, the events `send` takes and the options the machine needs are all typed.
 
-The declarations are those of the browser's module, written when Vite compiles the file for the browser. A server's module differs only in having `render()` in place of `dom` and `nodes`.
+The declarations are the same for the browser's module and the server's, so code on either side checks against the one file. A factory's first type argument says which side the calling code is on: `'dom'`, the default, or `'ssr'`. On the server, say so, and the machine is typed with `render()` in place of `dom` and `nodes`, and with no `hydrate` option, without a cast:
+
+```ts
+// In server code:
+const html = createGreeter<'ssr'>({ context: { name: 'Ada' } }).start().render();
+```
+
+The side is in the types only; nothing checks it's right. The context's type, when you give it, comes second: `createGreeter<'dom', GreeterContext>()`. (Up to `@lucy/vite` 0.4.5, with liblucy 0.16 and earlier, there was no side and it came first.) The server's types mention DOM types, so a TypeScript project that has only server code needs `"lib": ["dom"]` or `skipLibCheck`.
 
 The declarations are written when Vite compiles the file, so a new machine has types once the dev server or a build has seen it. Whether to commit them is up to you: commit them and type checking works on a fresh clone; otherwise add `*.lucy.d.ts` to your `.gitignore` and build before you type check.
 
